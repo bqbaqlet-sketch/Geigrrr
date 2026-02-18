@@ -1,0 +1,2691 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>🎮 БІЛІМ СОҒЫСЫ — Multiplayer Quiz</title>
+  <style>
+/* ============================================================
+   БІЛІМ СОҒЫСЫ — Multiplayer Quiz Game
+   Style: Hacker / Neon / Cyberpunk
+   Font: Share Tech Mono + Orbitron
+   ============================================================ */
+
+:root {
+  --bg:         #000000;
+  --bg2:        #030d03;
+  --neon:       #00ff41;
+  --neon2:      #00cc33;
+  --neon-dim:   #00ff4144;
+  --blue:       #00aaff;
+  --pink:       #ff44aa;
+  --red:        #ff2244;
+  --yellow:     #ffdd00;
+  --panel-bg:   #050f05;
+  --panel-border:#00ff4155;
+  --text:       #ccffcc;
+  --text-dim:   #557755;
+  --font-mono:  'Share Tech Mono', 'Courier New', monospace;
+  --font-title: 'Orbitron', monospace;
+  --glow:       0 0 10px #00ff41, 0 0 20px #00ff4180, 0 0 40px #00ff4140;
+  --glow-red:   0 0 10px #ff2244, 0 0 20px #ff224480;
+  --glow-blue:  0 0 10px #00aaff, 0 0 20px #00aaff80;
+  --glow-pink:  0 0 10px #ff44aa, 0 0 20px #ff44aa80;
+  --radius:     4px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: var(--bg);
+  color: var(--neon);
+  font-family: var(--font-mono);
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ============== BACKGROUND EFFECTS ============== */
+#matrixCanvas {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; opacity: 0.12;
+  pointer-events: none;
+}
+
+.scanlines {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,255,65,0.025) 2px,
+    rgba(0,255,65,0.025) 4px
+  );
+  pointer-events: none; z-index: 1;
+  animation: scanMove 8s linear infinite;
+}
+
+@keyframes scanMove {
+  0%   { background-position: 0 0; }
+  100% { background-position: 0 100px; }
+}
+
+.noise {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none; z-index: 1; opacity: 0.35;
+}
+
+/* ============== SCREENS ============== */
+.screen {
+  position: fixed; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 10;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  overflow-y: auto;
+  padding: 16px;
+}
+.screen.active { display: flex; }
+
+/* ============== MAIN MENU ============== */
+.menu-container {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 40px; padding: 40px 20px; width: 100%; max-width: 480px;
+}
+
+.logo-wrap { text-align: center; }
+
+.glitch-text {
+  font-family: var(--font-title);
+  font-size: clamp(2rem, 8vw, 3.5rem);
+  font-weight: 900;
+  color: var(--neon);
+  text-shadow: var(--glow);
+  position: relative;
+  letter-spacing: 4px;
+  animation: glitchMain 4s infinite;
+}
+
+.glitch-text::before, .glitch-text::after {
+  content: attr(data-text);
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+}
+.glitch-text::before {
+  color: var(--blue); left: 2px;
+  animation: glitchA 3.5s infinite;
+  clip-path: polygon(0 0, 100% 0, 100% 35%, 0 35%);
+}
+.glitch-text::after {
+  color: var(--pink); left: -2px;
+  animation: glitchB 4s infinite;
+  clip-path: polygon(0 65%, 100% 65%, 100% 100%, 0 100%);
+}
+
+@keyframes glitchMain {
+  0%, 90%, 100% { transform: none; }
+  92% { transform: skewX(-1deg) translateX(2px); }
+  94% { transform: skewX(1deg) translateX(-2px); }
+  96% { transform: none; }
+}
+@keyframes glitchA {
+  0%, 85%, 100% { opacity: 0; transform: none; }
+  86%, 88% { opacity: 1; transform: translateX(-3px); }
+  87% { opacity: 0; }
+}
+@keyframes glitchB {
+  0%, 88%, 100% { opacity: 0; transform: none; }
+  89%, 91% { opacity: 1; transform: translateX(3px); }
+  90% { opacity: 0; }
+}
+
+.subtitle {
+  font-size: 0.85rem;
+  color: var(--neon2);
+  letter-spacing: 3px;
+  margin-top: 10px;
+  min-height: 20px;
+}
+
+.menu-buttons {
+  display: flex; flex-direction: column;
+  gap: 16px; width: 100%;
+}
+
+.version-tag {
+  font-size: 0.65rem; color: var(--text-dim);
+  letter-spacing: 2px; text-align: center;
+}
+
+.mqtt-status {
+  font-size: 0.75rem; letter-spacing: 2px;
+  color: var(--yellow); text-align: center;
+  animation: blink 1.5s infinite;
+}
+.mqtt-status.connected { color: var(--neon); animation: none; }
+.mqtt-status.error { color: var(--red); animation: blink 0.5s infinite; }
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* ============== BUTTONS ============== */
+.btn {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px;
+  padding: 14px 28px;
+  font-family: var(--font-title); font-size: 0.95rem; font-weight: 700;
+  letter-spacing: 3px; text-transform: uppercase;
+  border: none; cursor: pointer;
+  overflow: hidden;
+  transition: all 0.15s;
+  clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+}
+
+.btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, transparent 60%);
+  transition: opacity 0.2s;
+}
+.btn:hover::before { opacity: 0; }
+
+.btn:active { transform: scale(0.97); }
+
+.btn-host {
+  background: #001a00;
+  color: var(--neon);
+  border: 2px solid var(--neon);
+  box-shadow: var(--glow), inset 0 0 20px #00ff4110;
+  text-shadow: 0 0 8px var(--neon);
+}
+.btn-host:hover {
+  background: #002800;
+  box-shadow: var(--glow), 0 0 60px #00ff4130, inset 0 0 30px #00ff4120;
+}
+.btn-host:disabled {
+  opacity: 0.4; cursor: not-allowed;
+  box-shadow: none; text-shadow: none;
+}
+
+.btn-player {
+  background: #00001a;
+  color: var(--blue);
+  border: 2px solid var(--blue);
+  box-shadow: var(--glow-blue), inset 0 0 20px #00aaff10;
+  text-shadow: 0 0 8px var(--blue);
+}
+.btn-player:hover {
+  background: #000028;
+  box-shadow: var(--glow-blue), 0 0 60px #00aaff30, inset 0 0 30px #00aaff20;
+}
+
+.btn-back {
+  background: transparent;
+  color: var(--text-dim);
+  border: 1px solid var(--text-dim);
+  font-size: 0.8rem;
+}
+.btn-back:hover { color: var(--neon); border-color: var(--neon); }
+
+.full-width { width: 100%; }
+
+.btn-icon { font-size: 1.1rem; }
+
+.glow-btn {
+  animation: pulseGlow 2s ease-in-out infinite;
+}
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: var(--glow), inset 0 0 20px #00ff4110; }
+  50% { box-shadow: 0 0 20px #00ff41, 0 0 40px #00ff41, 0 0 80px #00ff4160, inset 0 0 30px #00ff4120; }
+}
+
+/* ============== PANEL (Setup forms) ============== */
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 28px 24px;
+  width: 100%; max-width: 440px;
+  box-shadow: 0 0 40px #00ff4115, inset 0 0 40px #00000080;
+  display: flex; flex-direction: column; gap: 20px;
+  position: relative;
+}
+.panel::before {
+  content: ''; position: absolute;
+  top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+}
+
+.panel-header {
+  font-family: var(--font-title); font-size: 1.1rem;
+  color: var(--neon); letter-spacing: 3px;
+  display: flex; align-items: center; gap: 12px;
+  text-shadow: var(--glow);
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 16px;
+}
+
+.form-label {
+  display: block; font-size: 0.7rem;
+  color: var(--text-dim); letter-spacing: 3px;
+  margin-bottom: 8px;
+}
+
+.form-input {
+  width: 100%;
+  background: #050f05;
+  border: 1px solid var(--neon2);
+  border-radius: var(--radius);
+  color: var(--neon);
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  padding: 10px 14px;
+  outline: none;
+  transition: all 0.2s;
+  caret-color: var(--neon);
+}
+.form-input:focus {
+  border-color: var(--neon);
+  box-shadow: var(--glow), inset 0 0 10px #00ff4115;
+}
+.form-input::placeholder { color: var(--text-dim); }
+
+.gender-select {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.gender-btn {
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px;
+  background: #030d03;
+  border: 1px solid var(--text-dim);
+  border-radius: var(--radius);
+  color: var(--text-dim);
+  font-family: var(--font-mono); font-size: 0.9rem;
+  cursor: pointer; transition: all 0.2s;
+}
+.gender-btn:hover { border-color: var(--neon); color: var(--neon); }
+.gender-btn.active-male {
+  border-color: var(--blue); color: var(--blue);
+  box-shadow: var(--glow-blue); background: #000a18;
+}
+.gender-btn.active-female {
+  border-color: var(--pink); color: var(--pink);
+  box-shadow: var(--glow-pink); background: #180010;
+}
+
+/* ============== LOBBY ============== */
+.lobby-container {
+  display: flex; flex-direction: column;
+  gap: 20px; width: 100%; max-width: 560px;
+  padding: 20px 0;
+}
+
+.room-code-display {
+  text-align: center;
+  border: 1px solid var(--panel-border);
+  padding: 20px;
+  background: var(--panel-bg);
+  position: relative;
+}
+.room-code-display::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--neon), transparent);
+}
+.room-code-label {
+  font-size: 0.7rem; letter-spacing: 4px;
+  color: var(--text-dim); margin-bottom: 8px;
+}
+.room-code-value {
+  font-family: var(--font-title);
+  font-size: clamp(2.5rem, 10vw, 4rem);
+  font-weight: 900; color: var(--neon);
+  text-shadow: var(--glow); letter-spacing: 12px;
+  animation: codeFlicker 5s infinite;
+}
+@keyframes codeFlicker {
+  0%, 94%, 96%, 98%, 100% { opacity: 1; }
+  95%, 97% { opacity: 0.7; }
+}
+.room-code-hint {
+  font-size: 0.7rem; color: var(--text-dim);
+  letter-spacing: 2px; margin-top: 8px;
+}
+
+.section-header {
+  font-family: var(--font-title); font-size: 0.8rem;
+  color: var(--neon2); letter-spacing: 4px;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 10px; margin-bottom: 14px;
+}
+
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 12px;
+}
+
+.player-card {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  padding: 12px 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  position: relative; overflow: hidden;
+  transition: all 0.3s;
+  animation: cardAppear 0.4s ease-out;
+}
+@keyframes cardAppear {
+  from { opacity: 0; transform: scale(0.8) translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+.player-card.eliminated {
+  opacity: 0.35; filter: grayscale(1);
+  border-color: var(--red);
+}
+.player-card.host-badge::after {
+  content: 'ХОСТ';
+  position: absolute; top: 4px; right: 4px;
+  font-size: 0.5rem; letter-spacing: 1px;
+  color: var(--yellow); border: 1px solid var(--yellow);
+  padding: 1px 3px; border-radius: 2px;
+}
+.player-card.selected-glow {
+  border-color: var(--yellow);
+  box-shadow: 0 0 15px var(--yellow), 0 0 30px #ffdd0060;
+}
+
+.player-avatar-wrap { position: relative; }
+.player-avatar-wrap canvas { display: block; }
+
+.player-name {
+  font-size: 0.72rem; color: var(--text);
+  letter-spacing: 1px; text-align: center;
+  max-width: 100%; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.player-status {
+  font-size: 0.6rem; letter-spacing: 2px;
+  padding: 2px 6px; border-radius: 2px;
+}
+.player-status.in-game {
+  background: #002200; color: var(--neon);
+  border: 1px solid var(--neon2);
+}
+.player-status.eliminated-status {
+  background: #220000; color: var(--red);
+  border: 1px solid var(--red);
+}
+
+.player-answer-indicator {
+  font-size: 0.65rem; letter-spacing: 1px;
+  text-align: center; color: var(--text-dim);
+}
+
+.min-players-hint {
+  text-align: center; font-size: 0.7rem;
+  color: var(--text-dim); letter-spacing: 1px;
+}
+
+/* ============== WAITING ANIMATION ============== */
+.waiting-animation {
+  display: flex; flex-direction: column; align-items: center; gap: 16px;
+  padding: 24px;
+}
+.waiting-dots {
+  display: flex; gap: 8px;
+}
+.waiting-dots span {
+  width: 10px; height: 10px;
+  background: var(--neon);
+  border-radius: 50%;
+  box-shadow: 0 0 10px var(--neon);
+  animation: dotBounce 1.2s infinite;
+}
+.waiting-dots span:nth-child(2) { animation-delay: 0.2s; }
+.waiting-dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes dotBounce {
+  0%, 80%, 100% { transform: scale(0.5); opacity: 0.5; }
+  40% { transform: scale(1.2); opacity: 1; }
+}
+.waiting-text {
+  font-size: 0.75rem; letter-spacing: 4px;
+  color: var(--neon2); animation: blink 1.8s infinite;
+}
+
+/* ============== ROULETTE ============== */
+.roulette-container {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 30px; width: 100%; max-width: 500px;
+}
+.roulette-title {
+  font-family: var(--font-title); font-size: 1rem;
+  color: var(--yellow); letter-spacing: 4px;
+  text-shadow: 0 0 10px var(--yellow);
+  animation: blink 0.6s infinite;
+}
+.roulette-wheel {
+  width: 100%; max-width: 400px;
+  height: 80px;
+  border: 2px solid var(--neon);
+  border-radius: 8px;
+  overflow: hidden;
+  position: relative;
+  background: #010801;
+  box-shadow: var(--glow), inset 0 0 20px #00ff4110;
+}
+.roulette-wheel::before, .roulette-wheel::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: 60px;
+  z-index: 2; pointer-events: none;
+}
+.roulette-wheel::before { left: 0; background: linear-gradient(90deg, #010801, transparent); }
+.roulette-wheel::after { right: 0; background: linear-gradient(270deg, #010801, transparent); }
+.roulette-wheel .center-line {
+  position: absolute; left: 50%; top: 0; bottom: 0;
+  width: 2px; background: var(--yellow);
+  box-shadow: 0 0 8px var(--yellow);
+  z-index: 3; transform: translateX(-50%);
+}
+.roulette-names {
+  display: flex; align-items: center;
+  height: 100%; gap: 0;
+  white-space: nowrap;
+  will-change: transform;
+}
+.roulette-name-item {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 140px; height: 100%;
+  font-family: var(--font-title); font-size: 1.1rem;
+  font-weight: 900;
+  color: var(--text-dim); letter-spacing: 3px;
+  border-right: 1px solid #001a00;
+  transition: color 0.1s;
+  flex-shrink: 0;
+  text-shadow: 0 0 5px currentColor;
+}
+.roulette-name-item.highlight {
+  color: var(--yellow);
+  font-weight: 900;
+  text-shadow: 0 0 15px var(--yellow), 0 0 25px var(--yellow);
+  transform: scale(1.1);
+}
+.roulette-result {
+  font-family: var(--font-title); font-size: 1.5rem;
+  font-weight: 900; color: var(--yellow);
+  text-shadow: 0 0 10px var(--yellow), 0 0 20px var(--yellow);
+  letter-spacing: 4px; min-height: 40px;
+  animation: resultPop 0.5s ease-out;
+}
+@keyframes resultPop {
+  from { transform: scale(0.5); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+/* ============== QUESTION SCREENS ============== */
+.question-container {
+  width: 100%; max-width: 680px;
+  display: flex; flex-direction: column; gap: 16px;
+  padding: 16px 0;
+}
+.question-header {
+  display: flex; align-items: center; gap: 12px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 12px;
+}
+.q-round {
+  font-family: var(--font-title); font-size: 0.8rem;
+  color: var(--text-dim); letter-spacing: 3px;
+}
+.q-selected-player {
+  display: flex; align-items: center; gap: 8px;
+  flex: 1;
+}
+.q-selected-player canvas { border-radius: 50%; }
+.q-selected-player span { font-size: 0.85rem; color: var(--neon); letter-spacing: 2px; }
+.q-badge {
+  font-size: 0.6rem; letter-spacing: 2px;
+  padding: 2px 6px;
+  background: #001a00; color: var(--neon);
+  border: 1px solid var(--neon2);
+}
+.q-remaining {
+  font-size: 0.7rem; color: var(--text-dim); letter-spacing: 2px;
+}
+
+.question-box {
+  background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--neon);
+  padding: 20px;
+  position: relative;
+  min-height: 80px;
+}
+.question-box::before {
+  content: '> ';
+  color: var(--neon); font-size: 1rem;
+  position: absolute; left: 8px; top: 20px;
+}
+.q-text {
+  font-size: clamp(0.85rem, 3vw, 1rem);
+  color: var(--text); line-height: 1.6;
+  padding-left: 16px; letter-spacing: 0.5px;
+}
+
+.answers-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.answer-btn {
+  padding: 12px 16px;
+  background: #020a02;
+  border: 1px solid var(--text-dim);
+  border-radius: var(--radius);
+  color: var(--text); font-family: var(--font-mono);
+  font-size: 0.82rem; letter-spacing: 1px;
+  cursor: pointer; text-align: left;
+  transition: all 0.2s; line-height: 1.4;
+  display: flex; align-items: flex-start; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.answer-btn::before {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(0,255,65,0.05) 0%, transparent 60%);
+  opacity: 0; transition: opacity 0.2s;
+}
+.answer-btn:hover::before { opacity: 1; }
+.answer-btn:hover {
+  border-color: var(--neon);
+  color: var(--neon);
+  box-shadow: 0 0 10px #00ff4130;
+}
+.answer-btn:disabled { cursor: default; }
+.answer-btn.correct {
+  border-color: var(--neon); color: var(--neon);
+  background: #001a00;
+  box-shadow: var(--glow);
+}
+.answer-btn.wrong {
+  border-color: var(--red); color: var(--red);
+  background: #1a0000;
+  box-shadow: var(--glow-red);
+}
+.answer-btn.selected-by-player {
+  border-color: var(--yellow); color: var(--yellow);
+  background: #1a1500;
+  box-shadow: 0 0 10px #ffdd0050;
+}
+.answer-letter {
+  font-family: var(--font-title); font-weight: 700;
+  font-size: 0.8rem; color: var(--neon2);
+  flex-shrink: 0; margin-top: 1px;
+}
+
+.answer-status {
+  text-align: center; min-height: 40px;
+  font-family: var(--font-title); font-size: 1.2rem;
+  letter-spacing: 4px; padding: 8px;
+}
+.answer-status.correct { color: var(--neon); text-shadow: var(--glow); }
+.answer-status.wrong { color: var(--red); text-shadow: var(--glow-red); }
+
+.your-turn-badge {
+  background: #1a1500; border: 2px solid var(--yellow);
+  color: var(--yellow); padding: 6px 14px;
+  font-size: 0.8rem; letter-spacing: 3px;
+  box-shadow: 0 0 10px #ffdd0060;
+  animation: pulseBadge 1s infinite;
+}
+@keyframes pulseBadge {
+  0%, 100% { box-shadow: 0 0 10px #ffdd0060; }
+  50% { box-shadow: 0 0 25px #ffdd00, 0 0 40px #ffdd0060; }
+}
+
+.player-status-bar {
+  text-align: center; font-size: 0.75rem;
+  color: var(--text-dim); letter-spacing: 3px; padding: 8px;
+}
+
+/* Player status mini list for host */
+.players-status-mini {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  border-top: 1px solid var(--panel-border);
+  padding-top: 12px;
+}
+.mini-player-chip {
+  display: flex; align-items: center; gap: 5px;
+  font-size: 0.65rem; padding: 3px 8px;
+  border: 1px solid;
+  border-radius: 2px; letter-spacing: 1px;
+}
+.mini-player-chip.in-game { border-color: var(--neon2); color: var(--neon2); }
+.mini-player-chip.eliminated { border-color: var(--red); color: var(--red); opacity: 0.5; }
+
+/* ============== ELIMINATED SCREEN ============== */
+.eliminated-container {
+  display: flex; flex-direction: column; align-items: center;
+  gap: 24px; width: 100%; max-width: 500px;
+}
+#glitchCanvas { max-width: 100%; }
+.eliminated-text {
+  font-family: var(--font-title); font-size: clamp(2.5rem, 12vw, 5rem);
+  font-weight: 900; color: var(--red);
+  text-shadow: var(--glow-red);
+  letter-spacing: 8px; text-align: center;
+}
+.glitch-red {
+  animation: glitchRed 0.3s infinite;
+}
+@keyframes glitchRed {
+  0%   { transform: none; }
+  20%  { transform: skewX(-5deg) translateX(3px); color: #ff0000; }
+  40%  { transform: skewX(3deg) translateX(-3px); color: #ff4466; }
+  60%  { transform: none; }
+  80%  { transform: skewX(-2deg) translateX(2px); color: #ff2244; }
+  100% { transform: none; }
+}
+.eliminated-sub {
+  font-size: 0.75rem; color: var(--text-dim);
+  letter-spacing: 2px; text-align: center; line-height: 1.8;
+}
+.spectator-label {
+  font-size: 0.7rem; letter-spacing: 4px;
+  color: var(--text-dim); text-align: center;
+  margin-bottom: 10px; border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 8px;
+}
+
+/* ============== WINNER SCREEN ============== */
+#screen-winner {
+  background: #000a00;
+  overflow: hidden;
+}
+#winnerMatrixCanvas {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  z-index: 0; opacity: 0.25;
+}
+.winner-container {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 20px; width: 100%; max-width: 400px;
+  text-align: center;
+}
+.winner-crown {
+  font-size: 4rem;
+  animation: crownFloat 2s ease-in-out infinite;
+  filter: drop-shadow(0 0 20px #ffdd00);
+}
+@keyframes crownFloat {
+  0%, 100% { transform: translateY(0) rotate(-5deg); }
+  50% { transform: translateY(-15px) rotate(5deg); }
+}
+.winner-title {
+  font-family: var(--font-title);
+  font-size: clamp(2.5rem, 12vw, 5rem);
+  font-weight: 900; letter-spacing: 8px;
+}
+.neon-green {
+  color: var(--neon);
+  text-shadow: var(--glow);
+  animation: neonPulse 1.5s ease-in-out infinite;
+}
+@keyframes neonPulse {
+  0%, 100% { text-shadow: 0 0 10px var(--neon), 0 0 20px var(--neon), 0 0 40px var(--neon); }
+  50% { text-shadow: 0 0 5px var(--neon), 0 0 10px var(--neon), 0 0 80px var(--neon), 0 0 120px #00ff4160; }
+}
+.winner-avatar-wrap canvas {
+  border: 3px solid var(--neon);
+  border-radius: 50%;
+  box-shadow: var(--glow), 0 0 60px #00ff4130;
+}
+.winner-name {
+  font-family: var(--font-title); font-size: 1.5rem;
+  font-weight: 700; color: var(--yellow);
+  letter-spacing: 4px;
+  text-shadow: 0 0 10px var(--yellow);
+}
+.winner-sub {
+  font-size: 0.75rem; color: var(--text-dim);
+  letter-spacing: 2px; line-height: 1.8;
+}
+
+/* ============== SPECTATOR SCREEN ============== */
+.spectator-container {
+  display: flex; flex-direction: column;
+  gap: 20px; width: 100%; max-width: 560px;
+}
+.spectator-header {
+  font-family: var(--font-title); font-size: 1rem;
+  color: var(--text-dim); letter-spacing: 4px;
+  text-align: center; border-bottom: 1px solid var(--panel-border);
+  padding-bottom: 12px;
+}
+.live-question {
+  font-size: 0.85rem; color: var(--text);
+  padding: 14px; background: var(--panel-bg);
+  border: 1px solid var(--panel-border);
+  border-left: 3px solid var(--text-dim);
+  line-height: 1.6;
+}
+.live-status {
+  font-size: 0.75rem; color: var(--text-dim);
+  letter-spacing: 2px; text-align: center; padding: 8px;
+}
+
+/* ============== TOAST NOTIFICATIONS ============== */
+#toast-container {
+  position: fixed; top: 20px; right: 20px;
+  z-index: 1000; display: flex; flex-direction: column; gap: 8px;
+}
+.toast {
+  background: var(--panel-bg);
+  border: 1px solid var(--neon);
+  color: var(--neon); font-family: var(--font-mono);
+  font-size: 0.78rem; letter-spacing: 2px;
+  padding: 10px 16px; max-width: 260px;
+  animation: toastIn 0.3s ease-out;
+  box-shadow: var(--glow);
+}
+.toast.error { border-color: var(--red); color: var(--red); box-shadow: var(--glow-red); }
+.toast.warn { border-color: var(--yellow); color: var(--yellow); }
+@keyframes toastIn {
+  from { transform: translateX(100%); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+@keyframes toastOut {
+  to { transform: translateX(100%); opacity: 0; }
+}
+
+/* ============== SCROLLBAR ============== */
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--neon2); border-radius: 2px; }
+
+/* ============== RESPONSIVE ============== */
+@media (max-width: 480px) {
+  .answers-grid { grid-template-columns: 1fr; }
+  .players-grid { grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); }
+  .question-header { flex-direction: column; align-items: flex-start; }
+  .roulette-wheel { height: 60px; }
+  .panel { padding: 18px 14px; }
+  .room-code-value { letter-spacing: 6px; }
+}
+
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- SCANLINE OVERLAY -->
+  <div class="scanlines"></div>
+  <div class="noise"></div>
+
+  <!-- MATRIX RAIN CANVAS -->
+  <canvas id="matrixCanvas"></canvas>
+
+  <!-- ==================== SCREEN: MAIN MENU ==================== -->
+  <div id="screen-menu" class="screen active">
+    <div class="menu-container">
+      <div class="logo-wrap">
+        <div class="glitch-text" data-text="БІЛІМ СОҒЫСЫ">БІЛІМ СОҒЫСЫ</div>
+        <div class="subtitle type-text" id="subTypeText"></div>
+      </div>
+      <div class="menu-buttons">
+        <button class="btn btn-host" onclick="showScreen('screen-host-setup')">
+          <span class="btn-icon">⚡</span>
+          <span>ХОСТ БОЛ</span>
+        </button>
+        <button class="btn btn-player" onclick="showScreen('screen-player-setup')">
+          <span class="btn-icon">🎮</span>
+          <span>ОЙЫНҒА ҚОС</span>
+        </button>
+      </div>
+      <div class="version-tag">v1.0 // MQTT MULTIPLAYER // БАЙЛАНУ...</div>
+      <div id="mqttStatus" class="mqtt-status">◉ MQTT: ҚОСЫЛУДА...</div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: HOST SETUP ==================== -->
+  <div id="screen-host-setup" class="screen">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">⚡</span>
+        <span>ХОСТ БАПТАУЫ</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ХОСТ АТЫ</label>
+        <input type="text" id="hostName" class="form-input" placeholder="Атыңызды енгізіңіз..." maxlength="15" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">ЖЫНЫС</label>
+        <div class="gender-select">
+          <button class="gender-btn" id="hostGenderM" onclick="selectGender('host','M')">
+            <span class="gender-icon">🔵</span>
+            <span>ҰЛ</span>
+          </button>
+          <button class="gender-btn" id="hostGenderF" onclick="selectGender('host','F')">
+            <span class="gender-icon">🌸</span>
+            <span>ҚЫЗ</span>
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-host full-width" onclick="createRoom()">
+        <span class="btn-icon">🚀</span>
+        <span>БӨЛМЕ ЖАСА</span>
+      </button>
+      <button class="btn btn-back full-width" onclick="showScreen('screen-menu')">← АРТҚА</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: PLAYER SETUP ==================== -->
+  <div id="screen-player-setup" class="screen">
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-icon">🎮</span>
+        <span>ОЙЫНҒА ҚОСЫЛУ</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">АТЫҢ</label>
+        <input type="text" id="playerName" class="form-input" placeholder="Атыңызды енгізіңіз..." maxlength="15" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">БӨЛМЕ КОДЫ</label>
+        <input type="text" id="roomCode" class="form-input code-input" placeholder="______" maxlength="6" style="text-align:center;letter-spacing:8px;font-size:2rem;" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">ЖЫНЫС</label>
+        <div class="gender-select">
+          <button class="gender-btn" id="playerGenderM" onclick="selectGender('player','M')">
+            <span class="gender-icon">🔵</span>
+            <span>ҰЛ</span>
+          </button>
+          <button class="gender-btn" id="playerGenderF" onclick="selectGender('player','F')">
+            <span class="gender-icon">🌸</span>
+            <span>ҚЫЗ</span>
+          </button>
+        </div>
+      </div>
+      <button class="btn btn-player full-width" onclick="joinRoom()">
+        <span class="btn-icon">▶</span>
+        <span>ҚОСЫЛ</span>
+      </button>
+      <button class="btn btn-back full-width" onclick="showScreen('screen-menu')">← АРТҚА</button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: HOST LOBBY ==================== -->
+  <div id="screen-host-lobby" class="screen">
+    <div class="lobby-container">
+      <div class="room-code-display">
+        <div class="room-code-label">БӨЛМЕ КОДЫ</div>
+        <div class="room-code-value" id="displayRoomCode">------</div>
+        <div class="room-code-hint">Достарыңызға осы кодты беріңіз</div>
+      </div>
+      <div class="players-section">
+        <div class="section-header">ОЙЫНШЫЛАР <span id="playerCount">0</span>/26</div>
+        <div class="players-grid" id="hostPlayerGrid"></div>
+      </div>
+      <button class="btn btn-host full-width glow-btn" id="startGameBtn" onclick="startGame()" disabled>
+        <span class="btn-icon">⚡</span>
+        <span>ОЙЫНДЫ БАСТАУ</span>
+      </button>
+      <div class="min-players-hint" id="minHint">Ойынды бастау үшін кем дегенде 2 ойыншы керек</div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: PLAYER LOBBY ==================== -->
+  <div id="screen-player-lobby" class="screen">
+    <div class="lobby-container">
+      <div class="room-code-display">
+        <div class="room-code-label">БӨЛМЕ</div>
+        <div class="room-code-value" id="playerRoomCodeDisplay">------</div>
+      </div>
+      <div class="waiting-animation">
+        <div class="waiting-dots">
+          <span></span><span></span><span></span>
+        </div>
+        <div class="waiting-text">ХОСТТЫҢ БАСТАУЫН КҮТІҢІЗ</div>
+      </div>
+      <div class="players-section">
+        <div class="section-header">ОЙЫНШЫЛАР <span id="playerLobbyCount">0</span>/26</div>
+        <div class="players-grid" id="playerLobbyGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: ROULETTE ==================== -->
+  <div id="screen-roulette" class="screen">
+    <div class="roulette-container">
+      <div class="roulette-title">ОЙЫНШЫ ТАҢДАЛУДА...</div>
+      <div class="roulette-wheel" id="rouletteWheel">
+        <div class="roulette-names" id="rouletteNames"></div>
+      </div>
+      <div class="roulette-result" id="rouletteResult"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: HOST QUESTION ==================== -->
+  <div id="screen-host-question" class="screen">
+    <div class="question-container host-view">
+      <div class="question-header">
+        <div class="q-round">РАУНД <span id="hostRoundNum">1</span></div>
+        <div class="q-selected-player">
+          <canvas id="selectedPlayerCanvas" width="50" height="50"></canvas>
+          <span id="selectedPlayerName">—</span>
+          <span class="q-badge" id="selectedPlayerBadge">ОЙЫНДА</span>
+        </div>
+        <div class="q-remaining">Қалған: <span id="remainingCount">—</span></div>
+      </div>
+      <div class="question-box" id="hostQuestionBox">
+        <div class="q-text" id="hostQuestionText"></div>
+      </div>
+      <div class="answers-grid host-answers" id="hostAnswersGrid"></div>
+      <div class="answer-status" id="hostAnswerStatus"></div>
+      <div class="players-status-mini" id="playersStatusMini"></div>
+      <button class="btn btn-host full-width" id="nextRoundBtn" onclick="nextRound()" style="display:none">
+        <span class="btn-icon">▶▶</span>
+        <span>КЕЛЕСІ РАУНД</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: PLAYER QUESTION ==================== -->
+  <div id="screen-player-question" class="screen">
+    <div class="question-container player-view">
+      <div class="question-header">
+        <div class="q-round">РАУНД <span id="playerRoundNum">1</span></div>
+        <div class="your-turn-badge" id="yourTurnBadge" style="display:none">🎯 СІЗДІҢ КЕЗЕГІҢІЗ!</div>
+      </div>
+      <div class="question-box" id="playerQuestionBox">
+        <div class="q-text" id="playerQuestionText">Хосттың сұрақ таңдауын күтіңіз...</div>
+      </div>
+      <div class="answers-grid player-answers" id="playerAnswersGrid"></div>
+      <div class="player-status-bar" id="playerStatusBar"></div>
+      <div class="players-status-mini" id="playersStatusMiniPlayer" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: ELIMINATED ==================== -->
+  <div id="screen-eliminated" class="screen">
+    <div class="eliminated-container">
+      <canvas id="glitchCanvas" width="400" height="300"></canvas>
+      <div class="eliminated-text glitch-red" data-text="ЖЕҢІЛДІҢ">ЖЕҢІЛДІҢ</div>
+      <div class="eliminated-sub">Ойыннан шықтыңыз. Достарыңызды күтіңіз...</div>
+      <div class="spectator-view">
+        <div class="spectator-label">БАҚЫЛАУШЫ РЕЖИМІ</div>
+        <div class="players-grid" id="spectatorGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: WINNER ==================== -->
+  <div id="screen-winner" class="screen">
+    <canvas id="winnerMatrixCanvas"></canvas>
+    <div class="winner-container">
+      <div class="winner-crown">👑</div>
+      <div class="winner-title neon-green glitch-text" data-text="ЖЕҢІМПАЗ">ЖЕҢІМПАЗ</div>
+      <div class="winner-avatar-wrap">
+        <canvas id="winnerAvatarCanvas" width="120" height="120"></canvas>
+      </div>
+      <div class="winner-name" id="winnerName">—</div>
+      <div class="winner-sub">Барлық сұрақтарға дұрыс жауап берді!</div>
+      <button class="btn btn-host full-width" onclick="resetGame()">
+        <span class="btn-icon">🔄</span>
+        <span>БАСЫНАН БАСТАУ</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== SCREEN: SPECTATOR ==================== -->
+  <div id="screen-spectator" class="screen">
+    <div class="spectator-container">
+      <div class="spectator-header">👁 БАҚЫЛАУШЫ</div>
+      <div class="spectator-live">
+        <div class="live-question" id="spectatorQuestion">Сұрақ күтілуде...</div>
+        <div class="live-status" id="spectatorStatus"></div>
+      </div>
+      <div class="players-grid" id="spectatorFullGrid"></div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
+  <script>
+/* ============================================================
+   БІЛІМ СОҒЫСЫ — Multiplayer Quiz Game
+   Full Script: MQTT, Canvas Avatars, Game Logic, Animations
+   MQTT Broker: broker.emqx.io (WebSocket, port 8084 WSS)
+   ============================================================ */
+
+'use strict';
+
+// ===================== CONSTANTS =====================
+const MQTT_HOST   = 'broker.emqx.io';
+const MQTT_PORT   = 8084;
+const MQTT_USE_TLS= true;
+
+// ===================== QUESTION BANK =====================
+// 40 unique questions in Kazakh language for grades 9-10
+const QUESTION_BANK = [
+  // ГЕОЭКОНОМИКА
+  {
+    q: "Геоэкономика деген не?",
+    a: ["Мемлекеттердің экономикалық мүдделерін географиялық факторлармен байланыстыратын ғылым",
+        "Табиғи ресурстарды зерттейтін ғылым","Климат өзгерістерін зерттейтін ғылым","Халық санын зерттейтін ғылым"],
+    c: 0
+  },
+  {
+    q: "Қазақстанның ЖІӨ-і бойынша орны Орталық Азияда қандай?",
+    a: ["3-орын","4-орын","1-орын","2-орын"],
+    c: 2
+  },
+  {
+    q: "Қазақстан мұнай экспорты бойынша дүниежүзінде шамамен қай орында?",
+    a: ["20-шы орын","10-шы орын","5-ші орын","15-ші орын"],
+    c: 1
+  },
+  // ГЕОЭКОЛОГИЯ
+  {
+    q: "Арал теңізінің тартылуының басты себебі не?",
+    a: ["Климат жылынуы","Жер сілкінісі","Суару мақсатында өзен суын шамадан тыс пайдалану","Теңіздің табиғи буы"],
+    c: 2
+  },
+  {
+    q: "Геоэкология нені зерттейді?",
+    a: ["Мемлекеттер арасындағы шекараны","Қоршаған ортаны географиялық тұрғыдан зерттейді","Халық қоныстануын","Экономикалық аудандарды"],
+    c: 1
+  },
+  {
+    q: "Қазақстандағы ең ірі экологиялық апат деп не саналады?",
+    a: ["Балқаш көлінің тартылуы","Каспий теңізінің ластануы","Арал теңізінің кеуіп қалуы","Сырдария өзенінің тасуы"],
+    c: 2
+  },
+  // ҚЫЗЫЛ КІТАП
+  {
+    q: "Қазақстанның Қызыл кітабына жануарлардың қанша түрі енгізілген (шамамен)?",
+    a: ["50 астам","300 астам","10 астам","150 астам"],
+    c: 3
+  },
+  {
+    q: "Мыналардың қайсысы Қазақстанның Қызыл кітабына енген?",
+    a: ["Жолбарыс","Арыстан","Аю","Барыс (ілбіс)"],
+    c: 3
+  },
+  {
+    q: "Қызыл кітап не үшін жасалды?",
+    a: ["Сирек кездесетін өсімдіктер мен жануарлар туралы мәліметтерді сақтау",
+        "Ауыл шаруашылығы жануарларын тіркеу","Аң аулауды бақылау","Балық шаруашылығын реттеу"],
+    c: 0
+  },
+  // ЖЕР ДЕГРАДАЦИЯСЫ
+  {
+    q: "Жер деградациясы дегеніміз не?",
+    a: ["Жердің құнарлылығының жоғалуы мен сапасының төмендеуі",
+        "Жердің ылғалдылығының артуы","Жердің бағасының өсуі","Жерді игеру процесі"],
+    c: 0
+  },
+  {
+    q: "Тозаң дауылдары қай процестің салдары болып табылады?",
+    a: ["Топырақ эрозиясы","Тасқын су","Жер сілкінісі","Вулкан атқылауы"],
+    c: 0
+  },
+  {
+    q: "Қазақстанда жерді тозуға қай фактор ең көп ықпал етеді?",
+    a: ["Астық өсіру","Шамадан тыс жайылымдық пен суару","Орман кесу","Тау-кен өнеркәсібі"],
+    c: 1
+  },
+  // МАЛ ШАРУАШЫЛЫҒЫ
+  {
+    q: "Қазақстандағы дәстүрлі мал шаруашылығының негізгі түрі қандай?",
+    a: ["Шошқа өсіру","Үй құсын өсіру","Жылқы, қой, ірі қара мал өсіру","Балықшылық"],
+    c: 2
+  },
+  {
+    q: "Жайылымдық мал шаруашылығы жерге қандай зиян тигізеді?",
+    a: ["Зиян тигізбейді","Топырақты байытады","Шамадан тыс жайылым нәтижесінде жер деградациясы болады","Жерді ылғалдандырады"],
+    c: 2
+  },
+  {
+    q: "Қазақстанда қой саны ең көп аймақ қайсысы?",
+    a: ["Солтүстік Қазақстан","Батыс Қазақстан","Оңтүстік Қазақстан","Шығыс Қазақстан"],
+    c: 2
+  },
+  // УРБАНДАЛУ
+  {
+    q: "Урбандалу дегеніміз не?",
+    a: ["Ауыл тұрғындарының қалаға көшуі және қалалардың өсуі",
+        "Халықтың ауылға көшуі","Табиғи өсім","Эмиграция процесі"],
+    c: 0
+  },
+  {
+    q: "Қазақстанда урбандалу деңгейі шамамен қанша пайыз?",
+    a: ["35%","45%","57%","75%"],
+    c: 2
+  },
+  {
+    q: "Қазақстандағы ең ірі қала қайсысы (халық саны бойынша)?",
+    a: ["Астана","Шымкент","Алматы","Қарағанды"],
+    c: 2
+  },
+  // ТАБИҒИ РЕСУРСТАР
+  {
+    q: "Қазақстан қандай табиғи байлығымен дүниежүзіне белгілі?",
+    a: ["Алтын ғана","Алмаз кен орындары","Мұнай, газ, мыс, уран және т.б. пайдалы қазбалар","Тек орман ресурстары"],
+    c: 2
+  },
+  {
+    q: "Қазақстан уран өндіру бойынша дүниежүзінде қай орында?",
+    a: ["5-ші орын","3-ші орын","1-ші орын","2-ші орын"],
+    c: 2
+  },
+  {
+    q: "Қарағанды кен орны қандай ресурспен байланысты?",
+    a: ["Мұнай","Алтын","Тас көмір","Уран"],
+    c: 2
+  },
+  // СУ РЕСУРСТАРЫ
+  {
+    q: "Қазақстанның ең ірі өзені қайсысы?",
+    a: ["Сырдария","Іле","Ертіс","Жайық (Орал)"],
+    c: 2
+  },
+  {
+    q: "Қазақстандағы ең үлкен көл қайсысы?",
+    a: ["Арал","Балқаш","Зайсан","Алакөл"],
+    c: 1
+  },
+  {
+    q: "Су тапшылығы проблемасы Қазақстанның қай аймағында өткір болып тұр?",
+    a: ["Солтүстік аймақтарда","Оңтүстік аймақтарда","Батыс аймақтарда","Орталық аймақтарда"],
+    c: 1
+  },
+  // КЛИМАТ ӨЗГЕРІСІ
+  {
+    q: "Парниктік газдардың артуы неге алып келеді?",
+    a: ["Жаңбыр мөлшерін азайтады","Жер бетіндегі температураның көтерілуіне (жаһандық жылынуға)",
+        "Оzon қабатын нығайтады","Жылдамдықты баяулатады"],
+    c: 1
+  },
+  {
+    q: "Қазақстанда соңғы 100 жылда орташа температура қанша градусқа өсті?",
+    a: ["0.5°C","1°C","1.5°C","3°C"],
+    c: 2
+  },
+  {
+    q: "Климат өзгерісіне байланысты Қазақстанда қандай апат жиіледі?",
+    a: ["Суық толқындар","Тасқындар мен қуаңшылық","Жер сілкінісі","Цунами"],
+    c: 1
+  },
+  // ҚАЗАҚСТАН ЭКОНОМИКАЛЫҚ АУДАНДАРЫ
+  {
+    q: "Қазақстан қанша экономикалық ауданға бөлінеді?",
+    a: ["3","5","7","10"],
+    c: 2
+  },
+  {
+    q: "Батыс Қазақстан экономикалық ауданы негізінен неге мамандандырылған?",
+    a: ["Ауыл шаруашылығы","Мұнай және газ өндіру","Металлургия","Машина жасау"],
+    c: 1
+  },
+  {
+    q: "Солтүстік Қазақстан ауданы қандай өнімдермен ерекшеленеді?",
+    a: ["Мақта","Бидай мен дән өнімдері","Жеміс-жидек","Мұнай"],
+    c: 1
+  },
+  // АУЫЛ ШАРУАШЫЛЫҒЫ
+  {
+    q: "Қазақстандағы егін шаруашылығының негізгі дақылы қайсысы?",
+    a: ["Күріш","Мақта","Бидай","Жүгері"],
+    c: 2
+  },
+  {
+    q: "Қазақстандағы «Тыңды игеру» кампаниясы қай жылдары жүргізілді?",
+    a: ["1930-1935 жж.","1954-1960 жж.","1970-1975 жж.","1980-1985 жж."],
+    c: 1
+  },
+  {
+    q: "Ауыл шаруашылығының экстенсивті дамуы неге алып келеді?",
+    a: ["Өнімділіктің артуына","Жер ресурстарының сарқылуына","Халықтың өсуіне","Экспорттың азаюына"],
+    c: 1
+  },
+  // ӨНЕРКӘСІП ГЕОГРАФИЯСЫ
+  {
+    q: "Қазақстанда металлургия өнеркәсібі қай аймақта дамыған?",
+    a: ["Оңтүстік Қазақстан","Шығыс Қазақстан және Орталық Қазақстан","Солтүстік Қазақстан","Батыс Қазақстан"],
+    c: 1
+  },
+  {
+    q: "Теміртау қаласы қандай өнеркәсіппен атақты?",
+    a: ["Химия өнеркәсібі","Қара металлургия (болат зауыты)","Мұнай өндіру","Тоқыма өнеркәсібі"],
+    c: 1
+  },
+  {
+    q: "Балқаш мыс зауыты Қазақстанның қай облысында орналасқан?",
+    a: ["Қарағанды облысы","Шығыс Қазақстан облысы","Жетісу облысы","Павлодар облысы"],
+    c: 2
+  },
+  {
+    q: "Атырау мұнай өңдеу зауыты Қазақстанның қай аймағында?",
+    a: ["Оңтүстікте","Шығыста","Батыста","Солтүстікте"],
+    c: 2
+  },
+  {
+    q: "Аграрлы өнеркәсіп кешені (АӨК) дегеніміз не?",
+    a: ["Тек фермерлік шаруашылықтар",
+        "Ауыл шаруашылығы, өнеркәсіп пен қызмет саласын біріктіретін кешен",
+        "Тек тамақ өндірісі","Тек транспорт инфрақұрылымы"],
+    c: 1
+  },
+  {
+    q: "Қазақстандағы Байқоңыр ғарыш айлағы қай аймақта орналасқан?",
+    a: ["Батыс Қазақстанда","Оңтүстік Қазақстанда","Орталық Қазақстанда","Солтүстік Қазақстанда"],
+    c: 1
+  },
+  {
+    q: "Индустрияландыру процесі ауыл аймақтарына қалай әсер етеді?",
+    a: ["Ауылдан қалаға еңбек күшінің ағылуына","Ауыл халқының өсуіне","Ауыл шаруашылығының дамуына","Экологияның жақсаруына"],
+    c: 0
+  },
+  {
+    q: "Павлодар облысы қандай ресурсты өндіруімен белгілі?",
+    a: ["Мұнай мен газ","Темір кені","Алюминий шикізаты (бокситтер) мен көмір","Хром кені"],
+    c: 2
+  }
+];
+
+// ===================== GLOBAL STATE =====================
+let mqttClient   = null;
+let mqttConnected = false;
+let gameState    = {
+  role:        null,   // 'host' | 'player'
+  roomCode:    null,
+  myId:        null,   // unique player id
+  myName:      null,
+  myGender:    null,   // 'M' | 'F'
+  players:     {},     // { id: { name, gender, status, avatarSeed, selectedAnswer, isHost } }
+  questions:   [],     // shuffled copy of QUESTION_BANK
+  currentQ:    null,   // { q, a, c }
+  currentPlayer: null, // id of player answering
+  round:       0,
+  myStatus:    'in-game', // 'in-game' | 'eliminated'
+  hostGender:  null,
+  answered:    false,
+  waitingForAnswer: false,
+  roundAnswered: false,
+};
+let selectedGenders = { host: null, player: null };
+
+// ===================== AVATAR SYSTEM =====================
+/**
+ * Generate a deterministic avatar using Canvas API.
+ * Avatars are pixel-art style with unique features per seed.
+ * @param {CanvasRenderingContext2D} ctx
+ * @param {number} seed  - unique numeric seed
+ * @param {string} gender - 'M' | 'F'
+ * @param {number} size  - canvas width/height
+ */
+function generateAvatar(ctx, seed, gender, size) {
+  const rng = seededRand(seed);
+  const S = size;
+
+  // Background gradient
+  const bg = ctx.createRadialGradient(S/2, S/2, 0, S/2, S/2, S/2);
+  if (gender === 'F') {
+    bg.addColorStop(0, `hsl(${280 + rng()*40}, 60%, 15%)`);
+    bg.addColorStop(1, `hsl(${300 + rng()*30}, 40%, 8%)`);
+  } else {
+    bg.addColorStop(0, `hsl(${180 + rng()*40}, 60%, 12%)`);
+    bg.addColorStop(1, `hsl(${200 + rng()*30}, 40%, 6%)`);
+  }
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, S, S);
+
+  // Pixel grid helper
+  function px(x, y, w, h, color) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
+
+  const ps  = Math.floor(S / 12); // pixel size
+  const cx  = Math.floor(S / 2);
+  const cy  = Math.floor(S / 2);
+
+  // Skin tone
+  const skinH = gender === 'F' ? 25 + rng()*10 : 20 + rng()*15;
+  const skinS = 60 + rng() * 20;
+  const skinL = 55 + rng() * 20;
+  const skin  = `hsl(${skinH}, ${skinS}%, ${skinL}%)`;
+
+  // Hair color
+  const hairColors = gender === 'F'
+    ? ['#ff88cc','#ffaaee','#cc44aa','#ffddee','#aa2266','#ff66bb','#ff99dd']
+    : ['#223344','#446688','#334455','#00aaff','#0077cc','#002244','#005588'];
+  const hair = hairColors[Math.floor(rng() * hairColors.length)];
+
+  // Eye color
+  const eyeColors = ['#00ffaa','#00aaff','#ffdd00','#ff4488','#aa44ff'];
+  const eyeCol = eyeColors[Math.floor(rng() * eyeColors.length)];
+
+  const headW = ps * 6;
+  const headH = ps * 7;
+  const hx    = cx - headW / 2;
+  const hy    = cy - headH / 2 - ps;
+
+  // === HEAD ===
+  // Head base (pixel art blocks)
+  ctx.fillStyle = skin;
+  // Main head block
+  ctx.fillRect(hx + ps,      hy,          headW - ps*2, headH);
+  ctx.fillRect(hx,           hy + ps,     headW,        headH - ps*2);
+
+  // === HAIR ===
+  ctx.fillStyle = hair;
+  if (gender === 'F') {
+    // Long hair
+    ctx.fillRect(hx,      hy,            headW, ps*2);        // top
+    ctx.fillRect(hx - ps, hy + ps,       ps,    headH + ps*2); // left side
+    ctx.fillRect(hx + headW, hy + ps,    ps,    headH + ps*2); // right side
+    ctx.fillRect(hx,      hy + headH,    headW + ps, ps*2);    // bottom flair
+    // Bangs options
+    if (rng() > 0.5) {
+      ctx.fillRect(hx + ps, hy + ps*2, ps*2, ps); // left bang
+      ctx.fillRect(hx + headW - ps*3, hy + ps*2, ps*2, ps); // right bang
+    }
+  } else {
+    // Short hair
+    ctx.fillRect(hx + ps/2,  hy - ps/2,  headW - ps, ps*2);
+    // Style variants
+    const style = Math.floor(rng() * 3);
+    if (style === 0) {
+      // Side part
+      ctx.fillRect(hx + ps, hy, ps*2, ps*2);
+    } else if (style === 1) {
+      // Spiky
+      for (let i = 0; i < 3; i++) {
+        ctx.fillRect(hx + ps*(1+i*1.5), hy - ps, ps, ps*2);
+      }
+    }
+    // Sideburns
+    ctx.fillRect(hx,      hy + ps*2, ps, ps*2);
+    ctx.fillRect(hx + headW - ps, hy + ps*2, ps, ps*2);
+  }
+
+  // === EYES ===
+  const eyeY = hy + headH * 0.38;
+  const eyeX1 = hx + ps*1.5;
+  const eyeX2 = hx + headW - ps*2.5;
+
+  // Eye whites
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(eyeX1, eyeY, ps*1.5, ps*1.2);
+  ctx.fillRect(eyeX2, eyeY, ps*1.5, ps*1.2);
+
+  // Pupils
+  ctx.fillStyle = eyeCol;
+  ctx.fillRect(eyeX1 + ps*0.4, eyeY + ps*0.1, ps*0.7, ps*0.9);
+  ctx.fillRect(eyeX2 + ps*0.4, eyeY + ps*0.1, ps*0.7, ps*0.9);
+
+  // Highlight
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(eyeX1 + ps*0.8, eyeY + ps*0.1, ps*0.3, ps*0.3);
+  ctx.fillRect(eyeX2 + ps*0.8, eyeY + ps*0.1, ps*0.3, ps*0.3);
+
+  // Female lashes
+  if (gender === 'F') {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(eyeX1 - ps*0.3, eyeY - ps*0.2, ps*0.3, ps*0.5);
+    ctx.fillRect(eyeX1 + ps*1.5, eyeY - ps*0.2, ps*0.3, ps*0.5);
+    ctx.fillRect(eyeX2 - ps*0.3, eyeY - ps*0.2, ps*0.3, ps*0.5);
+    ctx.fillRect(eyeX2 + ps*1.5, eyeY - ps*0.2, ps*0.3, ps*0.5);
+  }
+
+  // === NOSE (pixel dot) ===
+  ctx.fillStyle = `hsl(${skinH}, ${skinS}%, ${skinL - 15}%)`;
+  ctx.fillRect(cx - ps*0.2, hy + headH*0.55, ps*0.5, ps*0.5);
+
+  // === MOUTH ===
+  const mouthY = hy + headH * 0.72;
+  if (gender === 'F') {
+    ctx.fillStyle = '#ff4488';
+    ctx.fillRect(cx - ps, mouthY, ps*2, ps*0.6);
+    ctx.fillRect(cx - ps*1.2, mouthY + ps*0.2, ps*0.3, ps*0.3);
+    ctx.fillRect(cx + ps*0.9, mouthY + ps*0.2, ps*0.3, ps*0.3);
+  } else {
+    ctx.fillStyle = `hsl(${skinH}, ${skinS}%, ${skinL-25}%)`;
+    ctx.fillRect(cx - ps*0.8, mouthY, ps*1.6, ps*0.5);
+  }
+
+  // === ACCESSORIES (random) ===
+  const acc = Math.floor(rng() * 4);
+
+  if (gender === 'M') {
+    if (acc === 0) {
+      // Glasses
+      ctx.strokeStyle = '#00aaff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(eyeX1 - ps*0.2, eyeY - ps*0.2, ps*2, ps*1.5);
+      ctx.strokeRect(eyeX2 - ps*0.2, eyeY - ps*0.2, ps*2, ps*1.5);
+      ctx.beginPath();
+      ctx.moveTo(eyeX1 + ps*1.8, eyeY + ps*0.5);
+      ctx.lineTo(eyeX2 - ps*0.2, eyeY + ps*0.5);
+      ctx.stroke();
+    } else if (acc === 1) {
+      // Pixel hat
+      ctx.fillStyle = hair;
+      ctx.fillRect(hx, hy - ps*2, headW, ps);
+      ctx.fillRect(hx + ps, hy - ps*3, headW - ps*2, ps);
+      ctx.fillRect(hx + ps, hy - ps*4, headW - ps*2, ps);
+    } else if (acc === 2) {
+      // Headphones
+      ctx.fillStyle = '#00ff41';
+      ctx.fillRect(hx - ps*1.2, hy + ps, ps, ps*3);
+      ctx.fillRect(hx + headW + ps*0.2, hy + ps, ps, ps*3);
+      ctx.fillRect(hx - ps*1.2, hy + ps*0.5, headW + ps*2.4, ps*0.5);
+    }
+  } else {
+    if (acc === 0) {
+      // Hair bow
+      ctx.fillStyle = '#ff44aa';
+      ctx.fillRect(cx - ps*1.5, hy - ps, ps*3, ps);
+      ctx.fillStyle = '#ff88cc';
+      ctx.fillRect(cx - ps*2, hy - ps*1.5, ps, ps*2);
+      ctx.fillRect(cx + ps, hy - ps*1.5, ps, ps*2);
+    } else if (acc === 1) {
+      // Crown
+      ctx.fillStyle = '#ffdd00';
+      ctx.fillRect(hx + ps, hy - ps*2, headW - ps*2, ps);
+      ctx.fillRect(hx + ps*1.5, hy - ps*3, ps, ps);
+      ctx.fillRect(cx - ps*0.5, hy - ps*3.5, ps, ps*1.5);
+      ctx.fillRect(hx + headW - ps*2.5, hy - ps*3, ps, ps);
+    } else if (acc === 2) {
+      // Glasses (pink)
+      ctx.strokeStyle = '#ff44aa';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(eyeX1 - ps*0.2, eyeY - ps*0.2, ps*2, ps*1.5);
+      ctx.strokeRect(eyeX2 - ps*0.2, eyeY - ps*0.2, ps*2, ps*1.5);
+      ctx.beginPath();
+      ctx.moveTo(eyeX1 + ps*1.8, eyeY + ps*0.5);
+      ctx.lineTo(eyeX2 - ps*0.2, eyeY + ps*0.5);
+      ctx.stroke();
+    }
+  }
+
+  // Cheeks (female)
+  if (gender === 'F') {
+    ctx.fillStyle = 'rgba(255, 120, 160, 0.35)';
+    ctx.fillRect(eyeX1 - ps*0.3, mouthY - ps*0.5, ps*2, ps*0.7);
+    ctx.fillRect(eyeX2 - ps*0.3, mouthY - ps*0.5, ps*2, ps*0.7);
+  }
+
+  // Pixel border frame
+  const frameColor = gender === 'F' ? '#ff44aa55' : '#00aaff55';
+  ctx.strokeStyle = frameColor;
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, S-1, S-1);
+
+  // Corner pixels
+  const cc = gender === 'F' ? '#ff44aa' : '#00aaff';
+  px(0, 0, 2, 2, cc); px(S-2, 0, 2, 2, cc);
+  px(0, S-2, 2, 2, cc); px(S-2, S-2, 2, 2, cc);
+}
+
+/** Simple seeded random generator */
+function seededRand(seed) {
+  let s = seed;
+  return function() {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+
+/** Draw avatar to canvas element */
+function drawAvatarToCanvas(canvas, seed, gender) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  generateAvatar(ctx, seed, gender || 'M', canvas.width);
+}
+
+/** Create a small canvas with avatar, return the canvas element */
+function createAvatarCanvas(seed, gender, size = 60) {
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  drawAvatarToCanvas(canvas, seed, gender);
+  return canvas;
+}
+
+// ===================== MATRIX RAIN =====================
+function initMatrixRain(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W = canvas.width  = window.innerWidth;
+  let H = canvas.height = window.innerHeight;
+  const cols = Math.floor(W / 16);
+  const drops = Array(cols).fill(1);
+  const chars  = 'アイウエオカキクケコサシスセソタチツテト0123456789ABCDEFABCDEF!@#$%ЖЕҢІМПАЗ';
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = '#00ff41';
+    ctx.font = '14px monospace';
+    for (let i = 0; i < cols; i++) {
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(ch, i * 16, drops[i] * 16);
+      if (drops[i] * 16 > H && Math.random() > 0.975) drops[i] = 0;
+      drops[i]++;
+    }
+  }
+  return setInterval(draw, 50);
+}
+
+let matrixInterval = null;
+
+// ===================== GLITCH EFFECT =====================
+function runGlitchCanvas(canvasId) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  let frame = 0;
+
+  function drawGlitch() {
+    ctx.fillStyle = frame % 3 === 0 ? '#ff0000' : frame % 3 === 1 ? '#220000' : '#ff2244';
+    ctx.fillRect(0, 0, W, H);
+
+    // Glitch lines
+    for (let i = 0; i < 20; i++) {
+      const y = Math.random() * H;
+      const sliceH = Math.random() * 10 + 2;
+      const offset = (Math.random() - 0.5) * 40;
+      ctx.fillStyle = `rgba(255,${Math.floor(Math.random()*50)},${Math.floor(Math.random()*50)},0.8)`;
+      ctx.fillRect(offset, y, W, sliceH);
+    }
+
+    // Binary text
+    ctx.fillStyle = '#ff2244';
+    ctx.font = '10px monospace';
+    for (let i = 0; i < 15; i++) {
+      const x = Math.random() * W;
+      const y = Math.random() * H;
+      ctx.fillText(Math.random() > 0.5 ? '1' : '0', x, y);
+    }
+    frame++;
+    if (frame < 60) requestAnimationFrame(drawGlitch);
+    else {
+      ctx.clearRect(0, 0, W, H);
+    }
+  }
+  drawGlitch();
+}
+
+// ===================== WINNER MATRIX RAIN =====================
+function initWinnerMatrix() {
+  const canvas = document.getElementById('winnerMatrixCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  canvas.width  = window.innerWidth;
+  canvas.height = window.innerHeight;
+  const W = canvas.width, H = canvas.height;
+  const cols  = Math.floor(W / 14);
+  const drops = Array(cols).fill(0).map(() => Math.random() * H/14);
+  const chars  = 'ЖЕҢІМПАЗ01WINNER★⚡';
+
+  function draw() {
+    ctx.fillStyle = 'rgba(0,10,0,0.06)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = '14px monospace';
+    for (let i = 0; i < cols; i++) {
+      const isGold = Math.random() > 0.7;
+      ctx.fillStyle = isGold ? '#ffdd00' : '#00ff41';
+      ctx.globalAlpha = Math.random() * 0.8 + 0.2;
+      const ch = chars[Math.floor(Math.random() * chars.length)];
+      ctx.fillText(ch, i * 14, drops[i] * 14);
+      if (drops[i] * 14 > H && Math.random() > 0.97) drops[i] = 0;
+      drops[i]++;
+    }
+    ctx.globalAlpha = 1;
+  }
+  return setInterval(draw, 45);
+}
+let winnerMatrixInterval = null;
+
+// ===================== ROULETTE ANIMATION =====================
+function runRouletteAnimation(activePlayers, callback) {
+  showScreen('screen-roulette');
+  const wheel  = document.getElementById('rouletteNames');
+  const result = document.getElementById('rouletteResult');
+  result.textContent = '';
+
+  // Build infinite list
+  const repeated = [];
+  for (let i = 0; i < 30; i++) {
+    activePlayers.forEach(p => repeated.push(p));
+  }
+
+  wheel.innerHTML = '';
+  repeated.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'roulette-name-item';
+    el.textContent = p.name;
+    el.dataset.id  = p.id;
+    wheel.appendChild(el);
+  });
+
+  // Add center-line
+  const wheelWrap = document.getElementById('rouletteWheel');
+  let cl = wheelWrap.querySelector('.center-line');
+  if (!cl) {
+    cl = document.createElement('div');
+    cl.className = 'center-line';
+    wheelWrap.appendChild(cl);
+  }
+
+  // Pick winner randomly among active (double-check they're still active)
+  const validPlayers = activePlayers.filter(p => 
+    gameState.players[p.id] && gameState.players[p.id].status === 'in-game'
+  );
+  if (validPlayers.length === 0) {
+    console.error('[BILIM] runRouletteAnimation: no valid players!');
+    callback(null);
+    return;
+  }
+  const winner = validPlayers[Math.floor(Math.random() * validPlayers.length)];
+  const items  = Array.from(wheel.querySelectorAll('.roulette-name-item'));
+
+  // Find a target item near the end for nice stop
+  let targetIdx = 0;
+  for (let i = items.length - 1; i >= 0; i--) {
+    if (items[i].dataset.id === winner.id) { targetIdx = i; break; }
+  }
+
+  const itemW    = 140; // must match CSS min-width
+  const totalW   = items.length * itemW;
+  const centerPx = wheelWrap.clientWidth / 2;
+  const targetPx = targetIdx * itemW + itemW / 2;
+  const scrollTo = targetPx - centerPx;
+
+  // Animate
+  let start    = null;
+  let duration = 3000 + Math.random() * 1000;
+  let from     = 0;
+  let to       = scrollTo;
+
+  function animate(ts) {
+    if (!start) start = ts;
+    const elapsed = ts - start;
+    const t       = Math.min(elapsed / duration, 1);
+    const ease    = t < 0.7 ? t * t * (3 - 2*t) : 1 - Math.pow(1 - t, 3);
+    const x       = from + (to - from) * ease;
+
+    wheel.style.transform = `translateX(${-x}px)`;
+
+    // Highlight center item
+    const centerX = x + centerPx - itemW / 2;
+    items.forEach((el, i) => {
+      const elX = i * itemW;
+      if (Math.abs(elX - centerX) < itemW * 0.6) el.classList.add('highlight');
+      else el.classList.remove('highlight');
+    });
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      // Done
+      items.forEach(el => el.classList.remove('highlight'));
+      const finalEl = items[targetIdx];
+      if (finalEl) finalEl.classList.add('highlight');
+
+      setTimeout(() => {
+        result.textContent = winner.name.toUpperCase();
+        setTimeout(() => {
+          callback(winner.id);
+        }, 1200);
+      }, 300);
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ===================== MQTT =====================
+function initMQTT() {
+  const clientId = 'bilim_' + Math.random().toString(36).substr(2, 9);
+  try {
+    mqttClient = new Paho.MQTT.Client(MQTT_HOST, MQTT_PORT, '/mqtt', clientId);
+  } catch(e) {
+    updateMQTTStatus('error');
+    showToast('MQTT клиент қатесі: ' + e.message, 'error');
+    return;
+  }
+
+  mqttClient.onConnectionLost = function(res) {
+    mqttConnected = false;
+    updateMQTTStatus('error');
+    showToast('MQTT байланысы үзілді: ' + res.errorMessage, 'error');
+    // Retry
+    setTimeout(connectMQTT, 3000);
+  };
+
+  mqttClient.onMessageArrived = function(message) {
+    try {
+      const topic   = message.destinationName;
+      const payload = JSON.parse(message.payloadString);
+      handleMQTTMessage(topic, payload);
+    } catch(e) {
+      console.warn('MQTT parse error:', e);
+    }
+  };
+
+  connectMQTT();
+}
+
+function connectMQTT() {
+  const options = {
+    useSSL:           MQTT_USE_TLS,
+    timeout:          10,
+    keepAliveInterval: 30,
+    onSuccess: function() {
+      mqttConnected = true;
+      updateMQTTStatus('connected');
+    },
+    onFailure: function(err) {
+      mqttConnected = false;
+      updateMQTTStatus('error');
+      showToast('MQTT қосылу сәтсіз: ' + err.errorMessage, 'error');
+      setTimeout(connectMQTT, 5000);
+    }
+  };
+  try {
+    mqttClient.connect(options);
+  } catch(e) {
+    updateMQTTStatus('error');
+    showToast('Байланыс қатесі', 'error');
+  }
+}
+
+function updateMQTTStatus(state) {
+  const el = document.getElementById('mqttStatus');
+  if (!el) return;
+  if (state === 'connected') {
+    el.textContent = '◉ MQTT: ҚОСЫЛДЫ ✓';
+    el.className   = 'mqtt-status connected';
+  } else if (state === 'error') {
+    el.textContent = '◉ MQTT: ҚАТЕ ✗';
+    el.className   = 'mqtt-status error';
+  } else {
+    el.textContent = '◉ MQTT: ҚОСЫЛУДА...';
+    el.className   = 'mqtt-status';
+  }
+}
+
+function mqttPublish(topic, data) {
+  if (!mqttConnected) {
+    showToast('MQTT байланысы жоқ!', 'error');
+    return;
+  }
+  const msg = new Paho.MQTT.Message(JSON.stringify(data));
+  msg.destinationName = topic;
+  msg.qos = 1;
+  msg.retained = false;
+  mqttClient.send(msg);
+}
+
+function mqttSubscribe(topic) {
+  if (!mqttConnected) return;
+  mqttClient.subscribe(topic, { qos: 1 });
+}
+
+function roomTopic(suffix) {
+  return `room/${gameState.roomCode}/${suffix}`;
+}
+
+// ===================== MQTT MESSAGE HANDLER =====================
+function handleMQTTMessage(topic, data) {
+  const code = gameState.roomCode;
+  if (!code) return;
+
+  if (topic === roomTopic('join')) {
+    onPlayerJoined(data);
+  } else if (topic === roomTopic('start')) {
+    onGameStart(data);
+  } else if (topic === roomTopic('question')) {
+    onQuestionReceived(data);
+  } else if (topic === roomTopic('answer')) {
+    onAnswerReceived(data);
+  } else if (topic === roomTopic('status')) {
+    onStatusUpdate(data);
+  } else if (topic === roomTopic('next')) {
+    onNextRound(data);
+  } else if (topic === roomTopic('winner')) {
+    onWinner(data);
+  } else if (topic === roomTopic('leave')) {
+    onPlayerLeft(data);
+  }
+}
+
+// ===================== SCREEN MANAGEMENT =====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.style.display = '';
+  });
+  const el = document.getElementById(id);
+  if (el) {
+    el.classList.add('active');
+    el.style.display = 'flex';
+  }
+}
+
+// ===================== GENDER SELECTION =====================
+function selectGender(who, g) {
+  selectedGenders[who] = g;
+  const prefix = who === 'host' ? 'host' : 'player';
+  document.getElementById(`${prefix}GenderM`).className =
+    'gender-btn' + (g === 'M' ? ' active-male' : '');
+  document.getElementById(`${prefix}GenderF`).className =
+    'gender-btn' + (g === 'F' ? ' active-female' : '');
+}
+
+// ===================== ROOM CREATION (HOST) =====================
+function createRoom() {
+  const name   = document.getElementById('hostName').value.trim();
+  const gender = selectedGenders['host'];
+  if (!name)   { showToast('Атыңызды енгізіңіз!', 'error'); return; }
+  if (!gender) { showToast('Жынысты таңдаңыз!', 'error'); return; }
+  if (!mqttConnected) { showToast('MQTT қосылмаған!', 'error'); return; }
+
+  // Generate room code
+  const code = Math.floor(100000 + Math.random() * 900000).toString();
+  const myId = 'host_' + Date.now();
+
+  gameState.role      = 'host';
+  gameState.roomCode  = code;
+  gameState.myId      = myId;
+  gameState.myName    = name;
+  gameState.myGender  = gender;
+  gameState.players   = {};
+  gameState.questions = shuffleArray([...QUESTION_BANK]);
+  gameState.round     = 0;
+  gameState.hostGender = gender;
+
+  // Host is NOT a player - store host info separately
+  const hostSeed = hashCode(myId);
+  gameState.hostSeed = hostSeed;
+
+  // Subscribe to room topics
+  ['join','start','question','answer','status','next','winner','leave'].forEach(t => {
+    mqttSubscribe(roomTopic(t));
+  });
+
+  // Host doesn't announce as player - just creates room
+  // Players will join via their own join messages
+
+  showScreen('screen-host-lobby');
+  document.getElementById('displayRoomCode').textContent = code;
+  renderHostLobby();
+}
+
+// ===================== JOIN ROOM (PLAYER) =====================
+function joinRoom() {
+  const name   = document.getElementById('playerName').value.trim();
+  const code   = document.getElementById('roomCode').value.trim().toUpperCase();
+  const gender = selectedGenders['player'];
+  if (!name)       { showToast('Атыңызды енгізіңіз!', 'error'); return; }
+  if (code.length !== 6) { showToast('6 таңбалы код енгізіңіз!', 'error'); return; }
+  if (!gender)     { showToast('Жынысты таңдаңыз!', 'error'); return; }
+  if (!mqttConnected) { showToast('MQTT қосылмаған!', 'error'); return; }
+
+  const myId   = 'p_' + Date.now() + '_' + Math.floor(Math.random()*1000);
+  const seed   = hashCode(myId);
+
+  gameState.role     = 'player';
+  gameState.roomCode = code;
+  gameState.myId     = myId;
+  gameState.myName   = name;
+  gameState.myGender = gender;
+  gameState.players  = {};
+  gameState.myStatus = 'in-game';
+  gameState.answered = false;
+
+  // Subscribe
+  ['join','start','question','answer','status','next','winner','leave'].forEach(t => {
+    mqttSubscribe(roomTopic(t));
+  });
+
+  // Announce join
+  mqttPublish(roomTopic('join'), {
+    id:        myId,
+    name:      name,
+    gender:    gender,
+    avatarSeed: seed,
+    isHost:    false,
+    timestamp: Date.now(),
+  });
+
+  showScreen('screen-player-lobby');
+  document.getElementById('playerRoomCodeDisplay').textContent = code;
+
+  // Add self to local state
+  gameState.players[myId] = {
+    name:        name,
+    gender:      gender,
+    status:      'in-game',
+    avatarSeed:  seed,
+    isHost:      false,
+    selectedAnswer: null,
+  };
+  renderPlayerLobby();
+}
+
+// ===================== PLAYER JOINED EVENT =====================
+function onPlayerJoined(data) {
+  if (!data.id || !data.name) return;
+  const alreadyExists = !!gameState.players[data.id];
+
+  gameState.players[data.id] = {
+    name:        data.name,
+    gender:      data.gender || 'M',
+    status:      data.status || 'in-game',
+    avatarSeed:  data.avatarSeed || hashCode(data.id),
+    isHost:      data.isHost || false,
+    selectedAnswer: null,
+  };
+
+  if (!alreadyExists) {
+    showToast(`${data.name} қосылды!`);
+  }
+
+  // Re-announce all known players to new joiners (host syncs state)
+  if (gameState.role === 'host' && !alreadyExists && data.id !== gameState.myId) {
+    setTimeout(() => {
+      // Re-announce all known players (excluding host)
+      Object.entries(gameState.players).forEach(([pid, p]) => {
+        mqttPublish(roomTopic('join'), {
+          id:        pid,
+          name:      p.name,
+          gender:    p.gender,
+          avatarSeed: p.avatarSeed,
+          isHost:    false,
+          status:    p.status,
+          timestamp: Date.now(),
+        });
+      });
+    }, 300);
+  }
+
+  updateLobbyUI();
+}
+
+function updateLobbyUI() {
+  if (gameState.role === 'host') {
+    renderHostLobby();
+  } else if (gameState.role === 'player') {
+    renderPlayerLobby();
+  }
+}
+
+// ===================== RENDER HOST LOBBY =====================
+function renderHostLobby() {
+  const grid  = document.getElementById('hostPlayerGrid');
+  const count = document.getElementById('playerCount');
+  const btn   = document.getElementById('startGameBtn');
+  const hint  = document.getElementById('minHint');
+  if (!grid) return;
+
+  const players = Object.entries(gameState.players);
+  count.textContent = players.length;
+  grid.innerHTML = '';
+
+  players.forEach(([id, p]) => {
+    const card = createPlayerCard(id, p, true);
+    grid.appendChild(card);
+  });
+
+  if (players.length >= 2) {
+    btn.disabled = false;
+    hint.style.display = 'none';
+  } else {
+    btn.disabled = true;
+    hint.style.display = 'block';
+  }
+}
+
+// ===================== RENDER PLAYER LOBBY =====================
+function renderPlayerLobby() {
+  const grid  = document.getElementById('playerLobbyGrid');
+  const count = document.getElementById('playerLobbyCount');
+  if (!grid) return;
+
+  const players = Object.entries(gameState.players);
+  count.textContent = players.length;
+  grid.innerHTML = '';
+
+  players.forEach(([id, p]) => {
+    const card = createPlayerCard(id, p, false);
+    grid.appendChild(card);
+  });
+}
+
+// ===================== CREATE PLAYER CARD =====================
+function createPlayerCard(id, player, isHostView) {
+  const card = document.createElement('div');
+  card.className = 'player-card';
+  card.id        = 'pcard_' + id;
+  if (player.isHost) card.classList.add('host-badge');
+  if (player.status === 'eliminated') card.classList.add('eliminated');
+  if (id === gameState.currentPlayer) card.classList.add('selected-glow');
+
+  // Avatar canvas
+  const wrap = document.createElement('div');
+  wrap.className = 'player-avatar-wrap';
+  const canvas = createAvatarCanvas(player.avatarSeed, player.gender, 50);
+  wrap.appendChild(canvas);
+  card.appendChild(wrap);
+
+  // Name
+  const name = document.createElement('div');
+  name.className = 'player-name';
+  name.textContent = player.name;
+  card.appendChild(name);
+
+  // Status badge
+  const status = document.createElement('div');
+  status.className = 'player-status ' +
+    (player.status === 'eliminated' ? 'eliminated-status' : 'in-game');
+  status.textContent = player.status === 'eliminated' ? 'ШЫҚТЫ' : 'ОЙЫНДА';
+  card.appendChild(status);
+
+  // Answer indicator (host view)
+  if (isHostView && id === gameState.currentPlayer) {
+    const ai = document.createElement('div');
+    ai.className = 'player-answer-indicator';
+    ai.id = 'ai_' + id;
+    if (player.selectedAnswer !== null && player.selectedAnswer !== undefined) {
+      ai.textContent = 'Таңдады: ' + String.fromCharCode(65 + player.selectedAnswer);
+    } else {
+      ai.textContent = '...жауап күтілуде';
+    }
+    card.appendChild(ai);
+  }
+
+  return card;
+}
+
+// ===================== START GAME (HOST) =====================
+function startGame() {
+  if (Object.keys(gameState.players).length < 2) {
+    showToast('Кем дегенде 2 ойыншы керек!', 'error');
+    return;
+  }
+  gameState.round = 0;
+  gameState.questions = shuffleArray([...QUESTION_BANK]);
+
+  mqttPublish(roomTopic('start'), {
+    players:  Object.entries(gameState.players).map(([id, p]) => ({
+      id, name: p.name, gender: p.gender,
+      avatarSeed: p.avatarSeed, isHost: p.isHost
+    })),
+    timestamp: Date.now(),
+  });
+
+  startRound();
+}
+
+// ===================== GAME START EVENT (PLAYERS) =====================
+function onGameStart(data) {
+  if (gameState.role === 'host') return;
+
+  // Sync players list from host data
+  if (data.players && Array.isArray(data.players)) {
+    data.players.forEach(p => {
+      gameState.players[p.id] = {
+        name:        p.name,
+        gender:      p.gender,
+        status:      'in-game',
+        avatarSeed:  p.avatarSeed || hashCode(p.id),
+        isHost:      p.isHost || false,
+        selectedAnswer: null,
+      };
+    });
+  }
+
+  showScreen('screen-player-question');
+  document.getElementById('playerQuestionText').textContent = 'Ойын басталды! Ойыншы таңдалуда...';
+  renderPlayersStatusMini('playerStatusBar');
+}
+
+// ===================== START ROUND (HOST) =====================
+function startRound() {
+  gameState.round++;
+
+  // Get active players
+  const activePlayers = getActivePlayers();
+  console.log('[BILIM] startRound:', gameState.round, 'Active players:', activePlayers.length, activePlayers.map(p => p.name));
+  if (activePlayers.length <= 1) {
+    declareWinner();
+    return;
+  }
+
+  // Check questions
+  if (gameState.questions.length === 0) {
+    showToast('Сұрақтар бітті! Ойын тоқтатылады.', 'warn');
+    mqttPublish(roomTopic('winner'), {
+      winnerId: activePlayers[0].id,
+      reason:   'no_questions',
+      timestamp: Date.now(),
+    });
+    onWinner({ winnerId: activePlayers[0].id });
+    return;
+  }
+
+  // Run roulette to pick player
+  runRouletteAnimation(activePlayers, function(selectedId) {
+    // Safety: verify selected player is still active
+    if (!selectedId || !gameState.players[selectedId] || gameState.players[selectedId].status !== 'in-game') {
+      console.error('[BILIM] Selected player no longer active, restarting round');
+      setTimeout(() => startRound(), 1000);
+      return;
+    }
+    gameState.currentPlayer = selectedId;
+    gameState.roundAnswered = false;  // reset per-round dedup flag
+
+    // Pick question
+    const q = gameState.questions.pop();
+    gameState.currentQ = q;
+    gameState.waitingForAnswer = true;
+
+    // Clear answers from all players
+    Object.keys(gameState.players).forEach(id => {
+      gameState.players[id].selectedAnswer = null;
+    });
+
+    // Publish question
+    mqttPublish(roomTopic('question'), {
+      selectedPlayer: selectedId,
+      question:       q.q,
+      answers:        q.a,
+      correctIndex:   q.c,
+      round:          gameState.round,
+      timestamp:      Date.now(),
+    });
+
+    showHostQuestionScreen(selectedId, q);
+  });
+}
+
+// ===================== QUESTION RECEIVED (PLAYERS) =====================
+function onQuestionReceived(data) {
+  if (gameState.role === 'host') return;
+
+  gameState.currentPlayer = data.selectedPlayer;
+  gameState.currentQ = {
+    q: data.question,
+    a: data.answers,
+    c: data.correctIndex
+  };
+  gameState.answered = false;
+
+  document.getElementById('playerRoundNum').textContent = data.round || 1;
+
+  const isMe = data.selectedPlayer === gameState.myId;
+
+  showScreen('screen-player-question');
+
+  document.getElementById('playerQuestionText').textContent = data.question;
+
+  const badge = document.getElementById('yourTurnBadge');
+  badge.style.display = isMe ? 'block' : 'none';
+
+  const iAmChosen = isMe && gameState.myStatus === 'in-game' && !gameState.answered;
+  console.log('[BILIM] onQuestionReceived: isMe=', isMe, 'myId=', gameState.myId, 'selectedPlayer=', data.selectedPlayer, 'canAnswer=', iAmChosen);
+  // Show/hide status bar based on role
+  const pBar = document.getElementById('playerStatusBar');
+  if (pBar) {
+    if (iAmChosen) {
+      pBar.textContent = '⏱ Жауапты таңдаңыз!';
+      pBar.style.color = '#ffdd00';
+    } else {
+      const cp = gameState.players[data.selectedPlayer];
+      pBar.textContent = cp ? `Ойнап жатыр: ${cp.name}` : 'Жауап күтілуде...';
+      pBar.style.color = '';
+    }
+  }
+  renderPlayerAnswers(data.answers, iAmChosen);
+  renderPlayersStatusMini('playersStatusMiniPlayer');
+
+  // Auto-answer timeout: if I'm chosen and don't answer in 45s, submit random answer
+  if (iAmChosen) {
+    if (gameState._answerTimeout) clearTimeout(gameState._answerTimeout);
+    gameState._answerTimeout = setTimeout(() => {
+      if (!gameState.answered && gameState.currentPlayer === gameState.myId) {
+        console.log('[BILIM] Timeout: auto-submitting random answer');
+        submitAnswer(Math.floor(Math.random() * data.answers.length));
+      }
+    }, 45000);
+  }
+}
+
+// ===================== SHOW HOST QUESTION SCREEN =====================
+function showHostQuestionScreen(selectedId, q) {
+  showScreen('screen-host-question');
+  const p = gameState.players[selectedId];
+
+  document.getElementById('hostRoundNum').textContent = gameState.round;
+  document.getElementById('selectedPlayerName').textContent = p ? p.name : '—';
+  document.getElementById('remainingCount').textContent = getActivePlayers().length;
+
+  // Draw selected player avatar
+  const avatarCanvas = document.getElementById('selectedPlayerCanvas');
+  if (avatarCanvas && p) {
+    drawAvatarToCanvas(avatarCanvas, p.avatarSeed, p.gender);
+  }
+
+  document.getElementById('hostQuestionText').textContent = q.q;
+  document.getElementById('hostAnswerStatus').textContent = '';
+  document.getElementById('hostAnswerStatus').className   = 'answer-status';
+  document.getElementById('nextRoundBtn').style.display   = 'none';
+
+  renderHostAnswers(q);
+  renderPlayersStatusMini('playersStatusMini');
+}
+
+// ===================== RENDER HOST ANSWERS =====================
+function renderHostAnswers(q) {
+  const grid = document.getElementById('hostAnswersGrid');
+  grid.innerHTML = '';
+  q.a.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.disabled  = true;
+    btn.innerHTML = `<span class="answer-letter">${String.fromCharCode(65+i)}.</span> ${ans}`;
+    btn.id = 'hbtn_' + i;
+    grid.appendChild(btn);
+  });
+}
+
+// ===================== RENDER PLAYER ANSWERS =====================
+function renderPlayerAnswers(answers, canAnswer) {
+  const grid = document.getElementById('playerAnswersGrid');
+  grid.innerHTML = '';
+  answers.forEach((ans, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'answer-btn';
+    btn.disabled  = !canAnswer;
+    btn.innerHTML = `<span class="answer-letter">${String.fromCharCode(65+i)}.</span> ${ans}`;
+    const capturedIdx = i; // explicit capture
+    btn.addEventListener('click', function() {
+      if (!this.disabled) submitAnswer(capturedIdx);
+    });
+    grid.appendChild(btn);
+  });
+
+  const bar = document.getElementById('playerStatusBar');
+  if (!canAnswer) {
+    if (gameState.myStatus === 'eliminated') {
+      bar.textContent = '👁 СІЗ БАҚЫЛАУШЫСЫЗ';
+    } else if (gameState.currentPlayer !== gameState.myId) {
+      const cp = gameState.players[gameState.currentPlayer];
+      bar.textContent = cp ? `Ойнап жатыр: ${cp.name}` : 'Жауап күтілуде...';
+    }
+  } else {
+    bar.textContent = '⏱ Жауапты таңдаңыз!';
+  }
+}
+
+// ===================== SUBMIT ANSWER (PLAYER) =====================
+function submitAnswer(idx) {
+  if (gameState.answered) {
+    console.warn('[BILIM] submitAnswer: already answered, ignoring');
+    return;
+  }
+  // Clear auto-answer timeout
+  if (gameState._answerTimeout) {
+    clearTimeout(gameState._answerTimeout);
+    gameState._answerTimeout = null;
+  }
+  gameState.answered = true;
+
+  // Disable all answer buttons immediately
+  document.querySelectorAll('#playerAnswersGrid .answer-btn').forEach((b, i) => {
+    b.disabled = true;
+    if (i === idx) b.classList.add('selected-by-player');
+  });
+
+  console.log('[BILIM] submitAnswer:', idx, 'myId:', gameState.myId, 'currentPlayer:', gameState.currentPlayer);
+
+  mqttPublish(roomTopic('answer'), {
+    playerId:    gameState.myId,
+    answerIndex: idx,
+    round:       gameState.round,
+    timestamp:   Date.now(),
+  });
+}
+
+// ===================== ANSWER RECEIVED (HOST) =====================
+function onAnswerReceived(data) {
+  if (gameState.role !== 'host') {
+    // Player view: show their selected answer highlighted
+    if (data.playerId === gameState.currentPlayer) {
+      const btns = document.querySelectorAll('#playerAnswersGrid .answer-btn');
+      btns.forEach((b, i) => {
+        if (i === data.answerIndex) b.classList.add('selected-by-player');
+      });
+    }
+    return;
+  }
+
+  // Host processes answer — only accept from current active player, deduplicate
+  if (data.playerId !== gameState.currentPlayer) return;
+  if (gameState.roundAnswered) return;
+  gameState.roundAnswered = true;
+  gameState.waitingForAnswer = false;
+
+  const isCorrect = data.answerIndex === gameState.currentQ.c;
+  const p         = gameState.players[data.playerId];
+  if (p) p.selectedAnswer = data.answerIndex;
+
+  // Highlight answers on host screen
+  const btns = document.querySelectorAll('#hostAnswersGrid .answer-btn');
+  btns.forEach((btn, i) => {
+    if (i === gameState.currentQ.c) {
+      btn.classList.add('correct');
+    }
+    if (i === data.answerIndex && !isCorrect) {
+      btn.classList.add('wrong');
+    }
+    if (i === data.answerIndex) {
+      btn.classList.add('selected-by-player');
+    }
+  });
+
+  // Show status
+  const statusEl = document.getElementById('hostAnswerStatus');
+  if (isCorrect) {
+    statusEl.textContent  = '✅ ДҰРЫС ЖАУАП!';
+    statusEl.className    = 'answer-status correct';
+  } else {
+    statusEl.textContent  = '❌ ҚАТЕ ЖАУАП!';
+    statusEl.className    = 'answer-status wrong';
+  }
+
+  // Update player status IMMEDIATELY before publishing
+  if (!isCorrect) {
+    // Eliminate player locally first
+    gameState.players[data.playerId].status = 'eliminated';
+  }
+
+  // Publish status update
+  mqttPublish(roomTopic('status'), {
+    playerId:   data.playerId,
+    isCorrect:  isCorrect,
+    answerIdx:  data.answerIndex,
+    correctIdx: gameState.currentQ.c,
+    round:      gameState.round,
+    timestamp:  Date.now(),
+  });
+
+  renderPlayersStatusMini('playersStatusMini');
+
+  // Show next round button
+  const activePlayers = getActivePlayers();
+  if (activePlayers.length <= 1) {
+    setTimeout(() => {
+      declareWinner();
+    }, 2500);
+  } else {
+    document.getElementById('nextRoundBtn').style.display = 'flex';
+  }
+}
+
+// ===================== STATUS UPDATE (PLAYERS) =====================
+function onStatusUpdate(data) {
+  if (gameState.role === 'host') return;
+
+  // Update player status in local state immediately
+  if (gameState.players[data.playerId]) {
+    gameState.players[data.playerId].status = data.isCorrect ? 'in-game' : 'eliminated';
+  }
+
+  // Reveal correct/wrong on player screen
+  if (gameState.currentQ) {
+    const btns = document.querySelectorAll('#playerAnswersGrid .answer-btn');
+    btns.forEach((btn, i) => {
+      btn.disabled = true;
+      if (i === data.correctIdx) btn.classList.add('correct');
+      if (i === data.answerIdx && !data.isCorrect) btn.classList.add('wrong');
+    });
+  }
+
+  // If I was eliminated
+  if (data.playerId === gameState.myId && !data.isCorrect) {
+    gameState.myStatus = 'eliminated';
+    setTimeout(() => {
+      showScreen('screen-eliminated');
+      runGlitchCanvas('glitchCanvas');
+      renderSpectatorGrid('spectatorGrid');
+    }, 1500);
+  }
+
+  const bar = document.getElementById('playerStatusBar');
+  if (bar) {
+    bar.textContent = data.isCorrect ? '✅ Дұрыс жауап!' : '❌ Қате жауап!';
+  }
+}
+
+// ===================== NEXT ROUND (HOST) =====================
+function nextRound() {
+  document.getElementById('nextRoundBtn').style.display = 'none';
+  mqttPublish(roomTopic('next'), { round: gameState.round, timestamp: Date.now() });
+  startRound();
+}
+
+function onNextRound(data) {
+  if (gameState.role === 'host') return;
+  if (gameState.myStatus === 'eliminated') return;
+  // Reset answer state for next round
+  gameState.answered = false;
+  gameState.currentPlayer = null;
+  document.getElementById('playerQuestionText').textContent = 'Келесі ойыншы таңдалуда...';
+  const badge = document.getElementById('yourTurnBadge');
+  if (badge) badge.style.display = 'none';
+  const grid = document.getElementById('playerAnswersGrid');
+  if (grid) grid.innerHTML = '';
+  const bar = document.getElementById('playerStatusBar');
+  if (bar) bar.textContent = 'Ойыншы таңдалуда...';
+}
+
+// ===================== WINNER =====================
+function declareWinner() {
+  const active = getActivePlayers();
+  const winner = active.length > 0 ? active[0] : null;
+  if (!winner) return;
+
+  mqttPublish(roomTopic('winner'), {
+    winnerId:  winner.id,
+    winnerName: winner.p.name,
+    timestamp: Date.now(),
+  });
+
+  showWinnerScreen(winner.id, winner.p);
+}
+
+function onWinner(data) {
+  const p = gameState.players[data.winnerId];
+  if (p) showWinnerScreen(data.winnerId, p);
+  else {
+    showToast('ЖЕҢІМПАЗ: ' + (data.winnerName || '???'));
+    showWinnerScreen(data.winnerId, { name: data.winnerName || '???', gender: 'M', avatarSeed: 1 });
+  }
+}
+
+function showWinnerScreen(winnerId, p) {
+  showScreen('screen-winner');
+
+  document.getElementById('winnerName').textContent = p.name;
+
+  const winCanvas = document.getElementById('winnerAvatarCanvas');
+  drawAvatarToCanvas(winCanvas, p.avatarSeed || hashCode(winnerId), p.gender || 'M');
+
+  if (winnerMatrixInterval) clearInterval(winnerMatrixInterval);
+  winnerMatrixInterval = initWinnerMatrix();
+}
+
+// ===================== PLAYER LEFT =====================
+function onPlayerLeft(data) {
+  if (gameState.players[data.playerId]) {
+    gameState.players[data.playerId].status = 'eliminated';
+    showToast(`${gameState.players[data.playerId].name} шықты`, 'warn');
+    updateLobbyUI();
+  }
+}
+
+// ===================== RENDER HELPERS =====================
+function renderPlayersStatusMini(containerId) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = '';
+  Object.entries(gameState.players).forEach(([id, p]) => {
+    const chip = document.createElement('div');
+    chip.className = 'mini-player-chip ' +
+      (p.status === 'eliminated' ? 'eliminated' : 'in-game');
+    const dot = p.status === 'eliminated' ? '✗' : '✓';
+    chip.textContent = `${dot} ${p.name}`;
+    el.appendChild(chip);
+  });
+}
+
+function renderSpectatorGrid(gridId) {
+  const grid = document.getElementById(gridId);
+  if (!grid) return;
+  grid.innerHTML = '';
+  Object.entries(gameState.players).forEach(([id, p]) => {
+    const card = createPlayerCard(id, p, false);
+    grid.appendChild(card);
+  });
+}
+
+function getActivePlayers() {
+  return Object.entries(gameState.players)
+    .filter(([, p]) => p && p.status === 'in-game')  // ensure player object exists
+    .map(([id, p]) => ({ id, p, name: p.name }));
+}
+
+// ===================== RESET GAME =====================
+function resetGame() {
+  if (gameState.roomCode) {
+    mqttPublish(roomTopic('leave'), {
+      playerId: gameState.myId, timestamp: Date.now()
+    });
+    ['join','start','question','answer','status','next','winner','leave'].forEach(t => {
+      try { mqttClient.unsubscribe(roomTopic(t)); } catch(e) {}
+    });
+  }
+  gameState = {
+    role: null, roomCode: null, myId: null, myName: null, myGender: null,
+    players: {}, questions: [], currentQ: null, currentPlayer: null,
+    round: 0, myStatus: 'in-game', answered: false, waitingForAnswer: false, roundAnswered: false,
+  };
+  selectedGenders = { host: null, player: null };
+
+  if (winnerMatrixInterval) { clearInterval(winnerMatrixInterval); winnerMatrixInterval = null; }
+
+  showScreen('screen-menu');
+}
+
+// ===================== TOAST NOTIFICATIONS =====================
+function showToast(msg, type = 'info') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'toast' + (type !== 'info' ? ' ' + type : '');
+  toast.textContent = msg;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.style.animation = 'toastOut 0.3s ease-out forwards';
+    setTimeout(() => toast.remove(), 300);
+  }, 3000);
+}
+
+// ===================== UTILS =====================
+function shuffleArray(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function hashCode(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(31, h) + str.charCodeAt(i) | 0;
+  }
+  return Math.abs(h) || 12345;
+}
+
+// ===================== TYPING TEXT EFFECT =====================
+function typeText(el, text, speed = 60) {
+  el.textContent = '';
+  let i = 0;
+  function next() {
+    if (i < text.length) {
+      el.textContent += text[i++];
+      setTimeout(next, speed + Math.random() * 30);
+    }
+  }
+  next();
+}
+
+// ===================== WINDOW RESIZE =====================
+window.addEventListener('resize', () => {
+  const mc = document.getElementById('matrixCanvas');
+  if (mc) {
+    mc.width  = window.innerWidth;
+    mc.height = window.innerHeight;
+  }
+});
+
+// ===================== INIT =====================
+window.addEventListener('DOMContentLoaded', function() {
+  // Start matrix rain background
+  matrixInterval = initMatrixRain('matrixCanvas');
+
+  // Start MQTT
+  initMQTT();
+
+  // Typing subtitle
+  const sub = document.getElementById('subTypeText');
+  if (sub) {
+    setTimeout(() => typeText(sub, 'ГЕОГРАФИЯ // МУЛЬТИПЛЕЕР // MQTT'), 500);
+  }
+
+  // Handle beforeunload
+  window.addEventListener('beforeunload', () => {
+    if (gameState.roomCode && gameState.myId) {
+      mqttPublish(roomTopic('leave'), {
+        playerId: gameState.myId, timestamp: Date.now()
+      });
+    }
+  });
+});
+
+  </script>
+</body>
+</html>
